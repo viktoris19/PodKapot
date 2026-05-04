@@ -1,0 +1,66 @@
+.header {
+  background-color: #01BDCB;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #272727;
+  flex-wrap: wrap;
+}
+
+.logo-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.logo-image {
+  width: 48px;
+  height: auto;
+  display: block;
+}
+
+.logo-text {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: #000000;
+}
+
+.nav {
+  display: flex;
+  gap: 15px;
+}
+
+.nav-btn {
+  background: none;
+  border: 2px solid #000000;
+  padding: 8px 20px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.nav-btn:hover {
+  background: #000000;
+  color: white;
+}
+
+.logout-btn {
+  border-color: #e3e3e3 !important;
+  color: #e3e3e3;
+}
+
+.logout-btn:hover {
+  background: #aeaeae !important;
+  color: white;
+}
+
+/* Адаптив для шапки */
+@media (max-width: 768px) {
+  .header {
+    flex-direction: column;
+    gap: 15px;
+  }
+}

@@ -1,0 +1,50 @@
+/* VinForm.css – стили формы ввода VIN */
+.vin-form {
+  background: none;
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  flex-wrap: wrap;
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.vin-input {
+  background: none;
+  flex: 2;
+  min-width: 250px;
+  padding: 14px 20px;
+  font-size: 1rem;
+  border: 1px solid #ccc;
+  color: #e3e3e3;
+  border-radius: 10px;
+  outline: none;
+  transition: 0.2s;
+}
+
+.vin-input:focus {
+  border-color: #01BDCB;
+  box-shadow: 0 0 0 2px rgba(1, 189, 203, 0.2);
+}
+
+.vin-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.vin-button {
+  background: #01BDCB;
+  color: #e3e3e3;
+  border: none;
+  padding: 14px 30px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.vin-button:hover:not(:disabled) {
+  background: #06aab5;
+  color: #000000;
+}
