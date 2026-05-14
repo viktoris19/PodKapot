@@ -345,6 +345,50 @@
   box-shadow: 0 0 0 2px rgba(1, 189, 203, 0.3);
 }
 
+/* Результаты опроса */
+.survey-results {
+  text-align: left;
+  padding: 10px;
+}
+
+.scores-table h4 {
+  margin: 15px 0 10px;
+  color: #04B8C5;
+}
+
+.scores-table ul {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.scores-table li {
+  background: #333;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #04B8C5;
+}
+
+.score-value {
+  font-weight: bold;
+  color: #01BDCB;
+}
+
+.average-score {
+  margin-top: 15px;
+  font-size: 1.1rem;
+  text-align: center;
+  color: #e3e3e3;
+  border-top: 1px solid #444;
+  padding-top: 12px;
+}
+
 @media (max-width: 768px) {
   .car-card {
     width: 100%;

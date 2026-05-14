@@ -19,8 +19,8 @@ const [surveyData, setSurveyData] = useState(null);
   useEffect(() => {
     const savedSurvey = localStorage.getItem('surveyResult');
     if (savedSurvey) {
-        setHasSurvey(true);
-        setSurveyData(JSON.parse(savedSurvey));
+      setHasSurvey(true);
+      setSurveyData(JSON.parse(savedSurvey));
     } else {
         setHasSurvey(false);
         setSurveyData(null);
@@ -103,7 +103,12 @@ const [surveyData, setSurveyData] = useState(null);
   };
 
   const handleStartDiagnostic = () => {
-    navigate('/question');
+    if (cars.length === 0) {
+      alert('Добавьте хотя бы один автомобиль перед прохождением опроса');
+      return;
+    }
+    const firstCarId = cars[0].id;
+    navigate(`/survey/${firstCarId}`);
   };
 
   const handleManualAdd = () => {
@@ -127,27 +132,37 @@ const [surveyData, setSurveyData] = useState(null);
           </div>
 
         <section className="survey-section">
-            <div className="section-header">
-                <h2 className="section-title-mini">Данные опроса</h2>
-                    {!hasSurvey ? (
-                        <button className="add-car-btn" onClick={handleStartDiagnostic}>
-                            Пройти опрос
-                        </button>
-                        ) : (
-                        <button className="add-car-btn" onClick={handleStartDiagnostic}>
-                            Пройти заново
-                        </button>
-                    )}
-            </div>
-            <div className="survey-content">
-                {!hasSurvey ? (
-                    <p className="no-survey-text">Нет данных прохождения опроса</p>
-                    ) : (
-                    <p className="survey-info">
-                        Опрос пройден <span className="survey-date">({surveyData?.date || 'недавно'})</span>
-                    </p>
-                )}
-            </div>
+          <div className="section-header">
+            <h2 className="section-title-mini">Результаты опроса</h2>
+            <button className="add-car-btn" onClick={handleStartDiagnostic}>
+              {hasSurvey ? 'Пройти заново' : 'Пройти опрос'}
+            </button>
+          </div>
+          <div className="survey-content">
+            {!hasSurvey ? (
+              <p className="no-survey-text">Вы ещё не проходили опрос. Нажмите кнопку выше, чтобы оценить состояние автомобиля.</p>
+            ) : (
+              <div className="survey-results">
+                <p className="survey-info">
+                  Последний опрос: <span className="survey-date">{surveyData?.date || '—'}</span>
+                </p>
+                <div className="scores-table">
+                  <h4>Баллы по компонентам (0–100):</h4>
+                  <ul>
+                    {surveyData?.components && surveyData.components.map((comp) => (
+                      <li key={comp.id}>
+                        <span>{comp.name}</span>
+                        <span className="score-value">{comp.score}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="average-score">
+                    Средний балл: <strong>{surveyData?.averageScore?.toFixed(1) || '—'}</strong>
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
         </section>
 
           <section className="cars-section">
