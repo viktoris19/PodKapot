@@ -20,13 +20,51 @@ const HomePage = () => {
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      console.log('Проверка VIN:', vin);
-      alert(`Данные по VIN ${vin} будут загружены с сервера`);
+    try {
+      const vinResponse = await fetch('/api/vin/check/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vin }),
+      });
+      const vinData = await vinResponse.json();
+      if (!vinResponse.ok) {
+        alert(vinData.error || 'Ошибка при проверке VIN');
+        return;
+      }
+
+      const carResponse = await fetch('/api/cars/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vin: vin,
+          brand: vinData.brand,
+          model: vinData.model,
+          year: vinData.year,
+          color: vinData.color || '',
+          current_mileage: 0,
+          last_to_mileage: 0,
+          last_to_date: null,
+          conditions: 'mixed',
+          driving_style: 'moderate',
+          usage_type: 'personal',
+          user_id: 1
+        }),
+      });
+
+      const carData = await carResponse.json();
+      if (!carResponse.ok) {
+        alert('Не удалось сохранить автомобиль');
+        return;
+      }
+
+      localStorage.setItem('currentCarId', carData.id);
+      navigate(`/survey/${carData.id}`);
+    } catch (err) {
+      console.error(err);
+      alert('Сервер недоступен');
+    } finally {
       setLoading(false);
-      // После проверки можно, например, перейти на страницу опроса
-      navigate('/question');
-    }, 1000);
+    }
   };
 
   const steps = [

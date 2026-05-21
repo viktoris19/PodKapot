@@ -117,6 +117,47 @@
   color: #888;
 }
 
+.setup-form {
+  max-width: 600px;
+  margin: 40px auto;
+  padding: 30px;
+  background: rgb(44, 44, 44);
+  border-radius: 30px;
+}
+.setup-form .form-group {
+  margin-bottom: 20px;
+}
+.setup-form label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 10px;
+  color: #04B8C5;
+}
+.setup-form select,
+.setup-form input[type="text"] {
+  width: 100%;
+  padding: 12px;
+  border-radius: 40px;
+  border: 1px solid #ffffff;
+  font-size: 1rem;
+}
+.radio-group {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.radio-group label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: normal;
+  cursor: pointer;
+}
+.setup-form button {
+  width: 100%;
+  margin-top: 20px;
+}
+
 @media (max-width: 600px) {
   .survey-content {
     padding: 20px;

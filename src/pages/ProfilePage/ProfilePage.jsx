@@ -14,7 +14,13 @@ const ProfilePage = () => {
   const [showAddHistory, setShowAddHistory] = useState(false);
   const [newHistory, setNewHistory] = useState({ date: '', action: '', result: '' });
   const [hasSurvey, setHasSurvey] = useState(false);
-const [surveyData, setSurveyData] = useState(null);
+  const [surveyData, setSurveyData] = useState(null);
+
+  // Состояния для добавления по VIN
+  const [showVinAddModal, setShowVinAddModal] = useState(false);
+  const [vinForSearch, setVinForSearch] = useState('');
+  const [vinSearchLoading, setVinSearchLoading] = useState(false);
+  const [vinSearchError, setVinSearchError] = useState('');
 
   useEffect(() => {
     const savedSurvey = localStorage.getItem('surveyResult');
@@ -22,8 +28,8 @@ const [surveyData, setSurveyData] = useState(null);
       setHasSurvey(true);
       setSurveyData(JSON.parse(savedSurvey));
     } else {
-        setHasSurvey(false);
-        setSurveyData(null);
+      setHasSurvey(false);
+      setSurveyData(null);
     }
 
     const loggedUser = localStorage.getItem('userEmail');
@@ -121,6 +127,60 @@ const [surveyData, setSurveyData] = useState(null);
     setShowAddHistory(true);
   };
 
+  // Функция добавления автомобиля по VIN
+  const handleVinSearchSubmit = async (e) => {
+    e.preventDefault();
+    if (vinForSearch.length !== 17) {
+      setVinSearchError('VIN должен содержать 17 символов');
+      return;
+    }
+    setVinSearchLoading(true);
+    setVinSearchError('');
+
+    try {
+      const response = await fetch('/api/vin/check/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ vin: vinForSearch }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Ошибка при проверке VIN');
+      }
+      // Данные получены, теперь сохраняем автомобиль
+      const carResponse = await fetch('/api/cars/', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          vin: vinForSearch,
+          brand: data.brand,
+          model: data.model,
+          year: data.year,
+          color: data.color || '',
+          current_mileage: 0,
+          last_to_mileage: 0,
+          last_to_date: null,
+          conditions: 'mixed',
+          driving_style: 'moderate',
+          usage_type: 'personal',
+        }),
+      });
+      const carData = await carResponse.json();
+      if (!carResponse.ok) {
+        throw new Error(carData.error || 'Не удалось сохранить автомобиль');
+      }
+      // Добавляем автомобиль в локальный список (можно также перезапросить список с сервера)
+      setCars(prev => [...prev, { id: carData.id, ...carData }]);
+      setShowVinAddModal(false);
+      setVinForSearch('');
+      alert('Автомобиль успешно добавлен!');
+    } catch (err) {
+      setVinSearchError(err.message);
+    } finally {
+      setVinSearchLoading(false);
+    }
+  };
+
   return (
     <div className="profile-page">
       <Header />
@@ -131,46 +191,51 @@ const [surveyData, setSurveyData] = useState(null);
             <p className="welcome-email">{user ? `Добро пожаловать, ${user}` : 'Загрузка...'}</p>
           </div>
 
-        <section className="survey-section">
-          <div className="section-header">
-            <h2 className="section-title-mini">Результаты опроса</h2>
-            <button className="add-car-btn" onClick={handleStartDiagnostic}>
-              {hasSurvey ? 'Пройти заново' : 'Пройти опрос'}
-            </button>
-          </div>
-          <div className="survey-content">
-            {!hasSurvey ? (
-              <p className="no-survey-text">Вы ещё не проходили опрос. Нажмите кнопку выше, чтобы оценить состояние автомобиля.</p>
-            ) : (
-              <div className="survey-results">
-                <p className="survey-info">
-                  Последний опрос: <span className="survey-date">{surveyData?.date || '—'}</span>
-                </p>
-                <div className="scores-table">
-                  <h4>Баллы по компонентам (0–100):</h4>
-                  <ul>
-                    {surveyData?.components && surveyData.components.map((comp) => (
-                      <li key={comp.id}>
-                        <span>{comp.name}</span>
-                        <span className="score-value">{comp.score}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="average-score">
-                    Средний балл: <strong>{surveyData?.averageScore?.toFixed(1) || '—'}</strong>
+          <section className="survey-section">
+            <div className="section-header">
+              <h2 className="section-title-mini">Результаты опроса</h2>
+              <button className="add-car-btn" onClick={handleStartDiagnostic}>
+                {hasSurvey ? 'Пройти заново' : 'Пройти опрос'}
+              </button>
+            </div>
+            <div className="survey-content">
+              {!hasSurvey ? (
+                <p className="no-survey-text">Вы ещё не проходили опрос. Нажмите кнопку выше, чтобы оценить состояние автомобиля.</p>
+              ) : (
+                <div className="survey-results">
+                  <p className="survey-info">
+                    Последний опрос: <span className="survey-date">{surveyData?.date || '—'}</span>
                   </p>
+                  <div className="scores-table">
+                    <h4>Баллы по компонентам (0–100):</h4>
+                    <ul>
+                      {surveyData?.components && surveyData.components.map((comp) => (
+                        <li key={comp.id}>
+                          <span>{comp.name}</span>
+                          <span className="score-value">{comp.score}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="average-score">
+                      Средний балл: <strong>{surveyData?.averageScore?.toFixed(1) || '—'}</strong>
+                    </p>
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
-        </section>
+              )}
+            </div>
+          </section>
 
           <section className="cars-section">
             <div className="section-header">
               <h2 className="section-title-mini">Мои автомобили</h2>
-              <button className="add-car-btn" onClick={handleManualAdd}>
-                + Добавить авто вручную
-              </button>
+              <div className="button-group">
+                <button className="add-car-btn" onClick={handleManualAdd}>
+                  + Добавить авто вручную
+                </button>
+                <button className="add-car-btn vin-add-btn" onClick={() => setShowVinAddModal(true)}>
+                  + Добавить по VIN
+                </button>
+              </div>
             </div>
             {cars.length === 0 ? (
               <p className="no-cars">У вас пока нет добавленных автомобилей.</p>
@@ -233,10 +298,11 @@ const [surveyData, setSurveyData] = useState(null);
         </div>
       </main>
 
+      {/* Модальное окно для ручного добавления авто */}
       {showAddCar && (
         <div className="modal-overlay" onClick={() => setShowAddCar(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <h3 className="modal-title">Добавить автомобиль</h3>
+            <h3 className="modal-title">Добавить автомобиль вручную</h3>
             <form onSubmit={handleAddCar}>
               <div className="form-group">
                 <label>Марка</label>
@@ -292,6 +358,38 @@ const [surveyData, setSurveyData] = useState(null);
         </div>
       )}
 
+      {/* Модальное окно для добавления по VIN */}
+      {showVinAddModal && (
+        <div className="modal-overlay" onClick={() => setShowVinAddModal(false)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <h3 className="modal-title">Добавить автомобиль по VIN</h3>
+            <form onSubmit={handleVinSearchSubmit}>
+              <div className="form-group">
+                <label>VIN номер</label>
+                <input
+                  type="text"
+                  value={vinForSearch}
+                  onChange={(e) => setVinForSearch(e.target.value.toUpperCase())}
+                  placeholder="Введите 17-значный VIN"
+                  maxLength="17"
+                  required
+                />
+              </div>
+              {vinSearchError && <div className="error-message">{vinSearchError}</div>}
+              <div className="modal-buttons">
+                <button type="button" className="cancel-btn" onClick={() => setShowVinAddModal(false)}>
+                  Отмена
+                </button>
+                <button type="submit" className="submit-btn" disabled={vinSearchLoading}>
+                  {vinSearchLoading ? 'Поиск...' : 'Найти и добавить'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Модальное окно для добавления записи в историю */}
       {showAddHistory && (
         <div className="modal-overlay" onClick={() => setShowAddHistory(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>

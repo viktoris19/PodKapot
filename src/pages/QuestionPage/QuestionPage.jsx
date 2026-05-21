@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate, useParams} from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 import Header from '../../components/Header/Header';
 import Footer from '../../components/Footer/Footer';
 import './QuestionPage.css';
@@ -316,16 +316,110 @@ const surveyData = [
       },
     ],
   },
-];
+]
 
-const SurveyPage = ({}) => {
-  const {carId} = useParams();
+const SurveyPage = () => {
+  const { carId } = useParams();
   const navigate = useNavigate();
-  
+
+  // Состояние для параметров опроса
+  const [setupCompleted, setSetupCompleted] = useState(false);
+  const [selectedCarId, setSelectedCarId] = useState(carId || '');
+  const [carsList, setCarsList] = useState([]);
+  const [conditions, setConditions] = useState('mixed');
+  const [drivingStyle, setDrivingStyle] = useState('moderate');
+  const [usageType, setUsageType] = useState('personal');
+
+  // Состояние опроса
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState({});
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0); 
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Загружаем список автомобилей из localStorage
+  useEffect(() => {
+    const savedCars = localStorage.getItem('userCars');
+    if (savedCars) {
+      setCarsList(JSON.parse(savedCars));
+    } else if (carId) {
+      setCarsList([{ id: carId, brand: 'Автомобиль', model: '', vin: '' }]);
+      setSelectedCarId(carId);
+    }
+  }, [carId]);
+
+  const handleSetupSubmit = (e) => {
+    e.preventDefault();
+    if (!selectedCarId) {
+      alert('Выберите автомобиль');
+      return;
+    }
+    // Сохраняем параметры (опционально)
+    localStorage.setItem('surveyParams', JSON.stringify({
+      conditions, drivingStyle, usageType, carId: selectedCarId
+    }));
+    setSetupCompleted(true);
+  };
+
+  // Форма настроек
+  if (!setupCompleted) {
+    return (
+      <>
+        <Header />
+        <div className="survey-page">
+          <div className="survey-content setup-form">
+            <h2 className="component-name">Настройка опроса</h2>
+            <form onSubmit={handleSetupSubmit}>
+              <div className="form-group">
+                <label>Автомобиль</label>
+                <select value={selectedCarId} onChange={(e) => setSelectedCarId(e.target.value)} required>
+                  <option value="">-- Выберите автомобиль --</option>
+                  {carsList.map(car => (
+                    <option key={car.id} value={car.id}>
+                      {car.brand} {car.model} (VIN: {car.vin})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="form-group">
+                <label>Условия использования</label>
+                <div className="radio-group">
+                  <label><input type="radio" value="city" checked={conditions === 'city'} onChange={() => setConditions('city')} /> Город</label>
+                  <label><input type="radio" value="highway" checked={conditions === 'highway'} onChange={() => setConditions('highway')} /> Трасса</label>
+                  <label><input type="radio" value="offroad" checked={conditions === 'offroad'} onChange={() => setConditions('offroad')} /> Бездорожье</label>
+                  <label><input type="radio" value="mixed" checked={conditions === 'mixed'} onChange={() => setConditions('mixed')} /> Смешанный</label>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Стиль вождения</label>
+                <div className="radio-group">
+                  <label><input type="radio" value="calm" checked={drivingStyle === 'calm'} onChange={() => setDrivingStyle('calm')} /> Спокойный</label>
+                  <label><input type="radio" value="moderate" checked={drivingStyle === 'moderate'} onChange={() => setDrivingStyle('moderate')} /> Универсальный</label>
+                  <label><input type="radio" value="aggressive" checked={drivingStyle === 'aggressive'} onChange={() => setDrivingStyle('aggressive')} /> Агрессивный</label>
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label>Тип использования</label>
+                <div className="radio-group">
+                  <label><input type="radio" value="personal" checked={usageType === 'personal'} onChange={() => setUsageType('personal')} /> Личное</label>
+                  <label><input type="radio" value="taxi" checked={usageType === 'taxi'} onChange={() => setUsageType('taxi')} /> Такси</label>
+                  <label><input type="radio" value="rental" checked={usageType === 'rental'} onChange={() => setUsageType('rental')} /> Прокат</label>
+                  <label><input type="radio" value="delivery" checked={usageType === 'delivery'} onChange={() => setUsageType('delivery')} /> Доставка</label>
+                </div>
+              </div>
+
+              <button type="submit" className="vin-button">Начать опрос</button>
+            </form>
+          </div>
+        </div>
+        <Footer />
+      </>
+    );
+  }
+
+  // ----- Сам опрос (без изменений, но с использованием selectedCarId) -----
   const currentComponent = surveyData[currentIndex];
   const currentQuestion = currentComponent.questions[currentQuestionIndex];
   const isFirstQuestion = currentQuestionIndex === 0;
@@ -335,7 +429,7 @@ const SurveyPage = ({}) => {
   const questionsAnswered = surveyData.slice(0, currentIndex).reduce((sum, comp) => sum + comp.questions.length, 0) + currentQuestionIndex;
   const progress = (questionsAnswered / totalQuestions) * 100;
 
-  const handleAnswer = (score) => {
+  const handleAnswer = async (score) => {
     const currentComponentId = currentComponent.id;
     const existingAnswers = answers[currentComponentId] || [];
     const newAnswers = [...existingAnswers, score];
@@ -353,6 +447,7 @@ const SurveyPage = ({}) => {
         setCurrentIndex(currentIndex + 1);
         setCurrentQuestionIndex(0);
       } else {
+        // Формируем итоговые баллы
         const finalScores = {};
         surveyData.forEach(comp => {
           const compAnswers = answers[comp.id];
@@ -364,29 +459,35 @@ const SurveyPage = ({}) => {
             }
           }
         });
-        const componentList = surveyData.map(comp => ({
-            id: comp.id,
-            name: comp.name,
-            score: finalScores[comp.id] !== undefined ? Math.round(finalScores[comp.id]) : 0
-        }));
-
-        let alertMessage = 'Результаты опроса:\n\n';
-        componentList.forEach(item => {
-            alertMessage += `${item.name}: ${item.score} баллов\n`;
-        });
-        alert(alertMessage);
-
-        const surveyResult = {
-            date: new Date().toLocaleDateString(),
-            components: componentList,
-            averageScore: componentList.reduce((sum, item) => sum + item.score, 0) / componentList.length
-        };
-        localStorage.setItem('surveyResult', JSON.stringify(surveyResult));
-
-        navigate('/profile');
+        setIsSubmitting(true);
+        try {
+          const response = await fetch('http://127.0.0.1:8000/api/survey/submit/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              car_id: selectedCarId,
+              answers: finalScores,
+              metrics: {
+                conditions: conditions,
+                driving_style: drivingStyle,
+                usage_type: usageType
+              }
+            }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || 'Ошибка');
+          localStorage.setItem('surveyResult', JSON.stringify(result));
+          navigate(`/dashboard/${selectedCarId}`);
+        } catch (error) {
+          console.error(error);
+          alert('Не удалось отправить результаты. Попробуйте позже.');
+          navigate('/profile');
+        } finally {
+          setIsSubmitting(false);
         }
+      }
     }
-};
+  };
 
   const goBack = () => {
     if (!isFirstQuestion) {
@@ -411,40 +512,36 @@ const SurveyPage = ({}) => {
 
   return (
     <>
-    <Header/>
-    <div className="survey-page">
-      <div className="survey-header">
-        <button className="back-to-home" onClick={() => window.location.href = '/'}>← На главную</button>
-        <div className="progress-bar-container">
-          <div className="progress-bar" style={{ width: `${progress}%` }}></div>
+      <Header />
+      <div className="survey-page">
+        <div className="survey-header">
+          <button className="back-to-home" onClick={() => window.location.href = '/'}>← На главную</button>
+          <div className="progress-bar-container">
+            <div className="progress-bar" style={{ width: `${progress}%` }}></div>
+          </div>
+          <div className="progress-text">{Math.round(progress)}% завершено</div>
         </div>
-        <div className="progress-text">{Math.round(progress)}% завершено</div>
-      </div>
-      <div className="survey-content">
-        <h2 className="component-name">{currentComponent.name}</h2>
-        <div className="question-card">
-          <p className="question-text">{currentQuestion.text}</p>
-          <div className="options-list">
-            {currentQuestion.options.map((opt, idx) => (
-              <button
-                key={idx}
-                className="option-btn"
-                onClick={() => handleAnswer(opt.score)}
-              >
-                {opt.label}
-              </button>
-            ))}
+        <div className="survey-content">
+          <h2 className="component-name">{currentComponent.name}</h2>
+          <div className="question-card">
+            <p className="question-text">{currentQuestion.text}</p>
+            <div className="options-list">
+              {currentQuestion.options.map((opt, idx) => (
+                <button key={idx} className="option-btn" onClick={() => handleAnswer(opt.score)} disabled={isSubmitting}>
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="navigation-buttons">
+            {(currentIndex > 0 || !isFirstQuestion) && (
+              <button className="nav-btn back-btn" onClick={goBack} disabled={isSubmitting}>← Назад</button>
+            )}
+            <span className="counter">{currentIndex + 1} / {surveyData.length}</span>
           </div>
         </div>
-        <div className="navigation-buttons">
-          { (currentIndex > 0 || !isFirstQuestion) && (
-            <button className="nav-btn back-btn" onClick={goBack}>← Назад</button>
-          )}
-          <span className="counter">{currentIndex + 1} / {surveyData.length}</span>
-        </div>
       </div>
-    </div>
-    <Footer/>
+      <Footer />
     </>
   );
 };

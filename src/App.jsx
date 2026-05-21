@@ -3,7 +3,8 @@ import HomePage from './pages/HomePage/HomePage';
 import LoginPage from './pages/LoginPage/LoginPage';
 import RegisterPage from './pages/RegisterPage/RegisterPage';
 import ProfilePage from './pages/ProfilePage/ProfilePage';
-import QuestionPage from './pages/QuestionPage/QuestionPage'
+import QuestionPage from './pages/QuestionPage/QuestionPage';
+import Dashboard from './pages/Dashboard/Dashboard';
 
 function App() {
   return (
@@ -14,6 +15,7 @@ function App() {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/survey/:carId" element={<QuestionPage />} />
+        <Route path="/dashboard/:carId" element={<Dashboard />} />
       </Routes>
     </BrowserRouter>
   );
